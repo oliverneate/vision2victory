@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#13202C"/>
+  <rect x="64" y="236" width="384" height="40" rx="8" fill="#6FA2EE"/>
+  <rect x="64" y="168" width="44" height="176" rx="10" fill="#F2F4F6"/>
+  <rect x="118" y="196" width="32" height="120" rx="8" fill="#F2F4F6"/>
+  <rect x="404" y="168" width="44" height="176" rx="10" fill="#F2F4F6"/>
+  <rect x="362" y="196" width="32" height="120" rx="8" fill="#F2F4F6"/>
+  <text x="256" y="196" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="900" font-size="92" fill="#F2F4F6">G<tspan fill="#6FA2EE">2</tspan>C</text>
+</svg>
