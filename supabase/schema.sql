@@ -72,3 +72,7 @@ begin
     execute format('create policy "own rows" on public.%I for all using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
   end loop;
 end $$;
+
+-- Newer Supabase projects don't give signed-in users access to new tables automatically.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.maxes, public.sessions, public.sets to authenticated;
