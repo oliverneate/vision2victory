@@ -29,10 +29,10 @@ function Login() {
 export default function App() {
   const [authed, setAuthed] = useState<boolean | null>(null)
   useEffect(() => {
-    const check = () => api.userEmail().then(e => setAuthed(!!e))
+    const check = () => api.userEmail().then(e => setAuthed(!!e)).catch(() => setAuthed(false))
     check(); return api.onAuth(check)
   }, [])
-  if (authed === null) return null
+  if (authed === null) return <main className="page"><div className="wordmark">GYM<b>2</b>COURT</div><p className="muted">Loading…</p></main>
   if (!authed) return <Login />
   return <BrowserRouter><DataProvider>
     <Routes>
