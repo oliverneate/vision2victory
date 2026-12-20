@@ -32,7 +32,7 @@ export default function App() {
     const check = () => api.userEmail().then(e => setAuthed(!!e)).catch(() => setAuthed(false))
     check(); return api.onAuth(check)
   }, [])
-  if (authed === null) return <main className="page"><div className="wordmark">GYM<b>2</b>COURT</div><p className="muted">Loading…</p></main>
+  if (authed === null) return <main className="page"><div className="wordmark">GYM<b>2</b>COURT</div><p className="muted">Loading…</p><p className="muted small">Stuck here? <button className="btn ghost small" onClick={() => { try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)) } catch { /* blocked */ } location.reload() }}>Reset sign-in</button></p></main>
   if (!authed) return <Login />
   return <BrowserRouter><DataProvider>
     <Routes>

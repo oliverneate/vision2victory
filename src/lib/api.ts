@@ -42,7 +42,11 @@ function supabaseApi(sb: SupabaseClient): Api {
   const check = <T,>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data }
   return {
     mode: 'supabase',
-    async userEmail() { return (await sb.auth.getSession()).data.session?.user.email ?? null },
+    async userEmail() {
+      const timeout = new Promise<null>(r => setTimeout(() => r(null), 6000))
+      const session = sb.auth.getSession().then(r => r.data.session?.user.email ?? null).catch(() => null)
+      return Promise.race([session, timeout])
+    },
     async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); return error?.message ?? null },
     async signUp(email, password) { const { error } = await sb.auth.signUp({ email, password }); return error?.message ?? null },
     async signOut() { await sb.auth.signOut() },
@@ -116,4 +120,6 @@ function deviceApi(): Api {
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-export const api: Api = url && key ? supabaseApi(createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } })) : deviceApi()
+export const api: Api = url && key ? supabaseApi(createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+  // a single-user app doesn't need cross-tab locking, and the lock can deadlock in some browsers
+  lock: async (_name: string, _timeout: number, fn: () => Promise<unknown>) => fn() } as never })) : deviceApi()
