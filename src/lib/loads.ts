@@ -50,7 +50,7 @@ export const round = (kg: number, step = 2.5) => Math.round(kg / step) * step
 export const e1rm = (kg: number, reps: number) => (reps <= 1 ? kg : kg * (1 + reps / 30))
 
 // Main lifts follow a % of the relevant max each week.
-const MAIN: Record<string, { basis: MaxLift; factor: number; table?: 'clean' }> = {
+export const MAIN: Record<string, { basis: MaxLift; factor: number; table?: 'clean' }> = {
   'Back squat': { basis: 'squat', factor: 1 }, 'Back or front squat': { basis: 'squat', factor: 1 }, 'Box squat': { basis: 'squat', factor: 1 },
   'Bench press': { basis: 'bench', factor: 1 },
   'Trap bar deadlift': { basis: 'deadlift', factor: 1.06 },
@@ -78,7 +78,12 @@ export function suggest(ex: Ex, week: number, maxes: Maxes, history: HistSet[]):
       return { kg: round(ref * pct / 100), why: `${pct}% of ${Math.round(ref)}` }
     }
   }
-  // Otherwise: last time's top weight, nudged up if every set hit the top of the range.
+  return fromHistory(ex, history)
+}
+
+// Last time's top weight, nudged up if every set hit the top of the range.
+export function fromHistory(ex: Ex, history: HistSet[]): Suggestion {
+  if (!usesWeight(ex)) return { kg: null, why: '' }
   const key = canonical(ex.name)
   const mine = history.filter(h => canonical(h.exercise) === key && h.kg != null)
   if (!mine.length) return { kg: null, why: 'Pick a weight with 2 reps to spare' }

@@ -3,17 +3,18 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FEELINGS, Icon, PlateView, Sheet, Toast, useData, useToast } from '../components'
 import { api, uid, type SetRow } from '../lib/api'
 import { clearDraft, loadDraft, saveDraft, type Draft, type SetDraft } from '../lib/draft'
-import { PHASES, PLAN, iso, prescription, restAfter, restLabel, sessionsFor, type Ex, type Group } from '../lib/program'
-import { bestE1rm, canonical, e1rm, isBarbell, lastTime, suggest, topOfRange, unitOf, usesWeight } from '../lib/loads'
+import { iso, restAfter, restLabel, type Ex, type Group } from '../lib/program'
+import { bestE1rm, canonical, e1rm, isBarbell, lastTime, topOfRange, unitOf, usesWeight, type Suggestion } from '../lib/loads'
+import { gymSource, type GymSource } from '../lib/source'
 
 const WARMUP = ['5 min bike, rower or skipping', 'Hips and ankles: lunges, leg swings, ankle rocks', 'Glutes and adductors: band walks, Copenhagen hold 10 s', 'Ramp-up sets on your first lift']
 const LETTERS = 'ABCDEFGH'
 const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
 
-function freshDraft(week: number, key: string, title: string, phase: string, groups: Group[], preseason: boolean): Draft {
+function freshDraft(week: number, key: string, title: string, phase: string, groups: Group[], src: GymSource): Draft {
   const sets: Record<string, SetDraft[]> = {}
   groups.forEach((g, gi) => g.ex.forEach((ex, ei) => {
-    const { sets: n } = prescription(ex, week, preseason)
+    const { sets: n } = src.prescription(ex, week)
     sets[`${gi}-${ei}`] = Array.from({ length: n }, () => ({ kg: '', reps: '', done: false }))
   }))
   return { id: uid(), week, key, title, phase, date: iso(new Date()), startedAt: new Date().toISOString(), sets, notes: {}, warmup: WARMUP.map(() => false) }
@@ -31,16 +32,25 @@ function beep() {
   navigator.vibrate?.([120, 80, 120])
 }
 
+// Wait for the profile so the right program's session is picked before the draft is created.
 export default function Workout() {
+  const { ready } = useData()
+  if (!ready) return <main className="page"><div className="card card-pad muted">Loading…</div></main>
+  return <WorkoutScreen />
+}
+
+function WorkoutScreen() {
   const { week: wParam, key = '' } = useParams()
   const week = Number(wParam)
   const nav = useNavigate()
   const { profile, maxes, history, reload } = useData()
-  const def = week >= 1 && week <= PLAN.length ? sessionsFor(week).find(s => s.key === key) : undefined
-  const phase = def ? PLAN[week - 1].phase : 'found'
+  const src = useMemo(() => gymSource(profile), [profile])
+  const def = src.def(week, key)
+  const ph = src.phase(week)
+  const phase = ph.key
   const existing = loadDraft()
   const conflict = !!existing && !(existing.week === week && existing.key === key)
-  const [draft, setDraft] = useState<Draft | null>(() => (def && existing && !conflict ? existing : def && !existing ? freshDraft(week, key, def.name, phase, def.groups, profile.preseason) : null))
+  const [draft, setDraft] = useState<Draft | null>(() => (def && existing && !conflict ? existing : def && !existing ? freshDraft(week, key, def.name, phase, def.groups, src) : null))
   const [toast, toastGold, show] = useToast()
   const [timer, setTimer] = useState<{ end: number; total: number } | null>(null)
   const [now, setNow] = useState(Date.now())
@@ -67,10 +77,10 @@ export default function Workout() {
   const rows = useMemo(() => {
     if (!def) return []
     return def.groups.map((g, gi) => g.ex.map((ex, ei) => {
-      const presc = prescription(ex, week, profile.preseason)
-      return { g, gi, ex, ei, id: `${gi}-${ei}`, presc, sug: suggest(ex, week, maxes, history), last: lastTime(ex.name, history), best: bestE1rm(ex.name, history) }
+      const presc = src.prescription(ex, week)
+      return { g, gi, ex, ei, id: `${gi}-${ei}`, presc, sug: src.suggest(ex, week, maxes, history), last: lastTime(ex.name, history), best: bestE1rm(ex.name, history) }
     }))
-  }, [def, week, profile.preseason, maxes, history])
+  }, [def, week, src, maxes, history])
 
   if (!def) return <main className="page"><Link to="/" className="btn ghost" style={{ alignSelf: 'flex-start' }}><Icon name="back" /> Today</Link><div className="empty">That session isn't in the program.</div></main>
   if (!draft) return <main className="page">
@@ -78,7 +88,7 @@ export default function Workout() {
     <div className="card card-pad stack"><h3>Another workout is open</h3>
       <p className="muted" style={{ margin: 0 }}><b>{existing?.title}</b> from {existing?.date} hasn't been finished. Finish it first, or discard it to start {def.name}.</p>
       <Link to={`/workout/${existing?.week}/${existing?.key}`} className="btn primary">Go to {existing?.title}</Link>
-      <button className="btn danger" onClick={() => { clearDraft(); setDraft(freshDraft(week, key, def.name, phase, def.groups, profile.preseason)) }}>Discard it and start {def.name}</button>
+      <button className="btn danger" onClick={() => { clearDraft(); setDraft(freshDraft(week, key, def.name, phase, def.groups, src)) }}>Discard it and start {def.name}</button>
     </div></main>
 
   const all = Object.values(draft.sets).flat()
@@ -140,7 +150,7 @@ export default function Workout() {
     </div>
     <header className="banner">
       <div><div className="eyebrow">Week {week} · {mins} min</div><h1>{def.name}</h1><div className="muted small">{def.sub}</div></div>
-      <span className="phase-pill" style={{ background: PHASES[phase].color }}>{PHASES[phase].name}</span>
+      <span className="phase-pill" style={{ background: ph.color }}>{ph.name}</span>
     </header>
     <div className="stack" style={{ gap: 6 }}>
       <div className="progress" aria-hidden="true"><div style={{ width: `${(doneCount / Math.max(1, all.length)) * 100}%` }} /></div>
@@ -210,7 +220,7 @@ export default function Workout() {
   </main>
 }
 
-interface RowInfo { g: Group; gi: number; ex: Ex; ei: number; id: string; presc: { sets: number; reps: string }; sug: ReturnType<typeof suggest>; last: ReturnType<typeof lastTime>; best: number }
+interface RowInfo { g: Group; gi: number; ex: Ex; ei: number; id: string; presc: { sets: number; reps: string }; sug: Suggestion; last: ReturnType<typeof lastTime>; best: number }
 function ExerciseCard({ r, letter, sets, onChange, onTick, onAdd, onPlates, note, noteOpen, onNote, onNoteOpen }: {
   r: RowInfo; letter: string; sets: SetDraft[]; onChange: (i: number, p: Partial<SetDraft>) => void; onTick: (i: number) => void; onAdd: () => void
   onPlates: (kg: number) => void; note: string; noteOpen: boolean; onNote: (v: string) => void; onNoteOpen: () => void

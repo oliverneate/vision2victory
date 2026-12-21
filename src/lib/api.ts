@@ -1,8 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { DEFAULT_DAYMAP, DEFAULT_START, type DayMap } from './program'
 import type { HistSet, MaxLift } from './loads'
+import { DEFAULT_RACE } from './ironman'
 
-export interface Profile { name: string; program_start: string; day_map: DayMap; bar_kg: number; trap_bar_kg: number; preseason: boolean }
+export type ProgramKey = 'netball' | 'ironman'
+export interface Profile { name: string; program_start: string; day_map: DayMap; bar_kg: number; trap_bar_kg: number; preseason: boolean; program: ProgramKey; race_date: string }
 export interface MaxRow { id: string; lift: MaxLift; kg: number; tested_on: string; note: string | null }
 export interface SessionRow {
   id: string; date: string; week: number | null; session_key: string | null; title: string; phase: string | null
@@ -13,7 +15,12 @@ export interface SetRow {
   id: string; session_id: string; exercise: string; ord: number; set_no: number; target: string | null
   reps: number | null; kg: number | null; done: boolean; note: string | null; volume_override: number | null; pr: boolean
 }
-export const DEFAULT_PROFILE: Profile = { name: 'Oli', program_start: DEFAULT_START, day_map: DEFAULT_DAYMAP, bar_kg: 20, trap_bar_kg: 25, preseason: false }
+export const DEFAULT_PROFILE: Profile = { name: 'Oli', program_start: DEFAULT_START, day_map: DEFAULT_DAYMAP, bar_kg: 20, trap_bar_kg: 25, preseason: false, program: 'netball', race_date: DEFAULT_RACE }
+// A swim, ride, run or race (Ironman program). plan_key links it to the planned session it ticks off.
+export interface EnduranceRow {
+  id: string; date: string; week: number | null; plan_key: string | null; sport: 'swim' | 'bike' | 'run' | 'race' | 'other'; title: string
+  minutes: number | null; distance_km: number | null; avg_hr: number | null; avg_power: number | null; rpe: number | null; notes: string | null
+}
 
 export interface Api {
   mode: 'supabase' | 'device'
@@ -32,6 +39,9 @@ export interface Api {
   allSets(): Promise<HistSet[]>
   saveSession(s: SessionRow, sets: SetRow[]): Promise<void>
   deleteSession(id: string): Promise<void>
+  listEndurance(): Promise<EnduranceRow[]>
+  saveEndurance(e: EnduranceRow): Promise<void>
+  deleteEndurance(id: string): Promise<void>
 }
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
@@ -79,12 +89,15 @@ function supabaseApi(sb: SupabaseClient): Api {
       if (sets.length) check(await sb.from('sets').insert(sets.map(x => ({ ...x, user_id }))))
     },
     async deleteSession(id) { check(await sb.from('sessions').delete().eq('id', id)) },
+    async listEndurance() { return check(await sb.from('endurance').select('id,date,week,plan_key,sport,title,minutes,distance_km,avg_hr,avg_power,rpe,notes').order('date', { ascending: false })) as EnduranceRow[] },
+    async saveEndurance(e) { check(await sb.from('endurance').upsert({ ...e, user_id: await me() })) },
+    async deleteEndurance(id) { check(await sb.from('endurance').delete().eq('id', id)) },
   }
 }
 
 // ---------------- On this device (before Supabase is connected) ----------------
 const KEY = 'v2v-device-db'
-interface DeviceDb { profile: Profile; maxes: MaxRow[]; sessions: SessionRow[]; sets: SetRow[] }
+interface DeviceDb { profile: Profile; maxes: MaxRow[]; sessions: SessionRow[]; sets: SetRow[]; endurance?: EnduranceRow[] }
 function load(): DeviceDb {
   try { const raw = localStorage.getItem(KEY) ?? localStorage.getItem('g2c-device-db'); if (raw) return JSON.parse(raw) } catch { /* empty */ }
   return { profile: DEFAULT_PROFILE, maxes: [], sessions: [], sets: [] }
@@ -115,6 +128,9 @@ function deviceApi(): Api {
       save(db)
     },
     async deleteSession(id) { const db = load(); db.sessions = db.sessions.filter(s => s.id !== id); db.sets = db.sets.filter(s => s.session_id !== id); save(db) },
+    async listEndurance() { return [...(load().endurance ?? [])].sort((a, b) => b.date.localeCompare(a.date)) },
+    async saveEndurance(e) { const db = load(); db.endurance = (db.endurance ?? []).filter(x => x.id !== e.id).concat(e); save(db) },
+    async deleteEndurance(id) { const db = load(); db.endurance = (db.endurance ?? []).filter(x => x.id !== id); save(db) },
   }
 }
 

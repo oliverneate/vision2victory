@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { api, DEFAULT_PROFILE, type MaxRow, type Profile, type SessionRow } from './lib/api'
+import { api, DEFAULT_PROFILE, type EnduranceRow, type MaxRow, type Profile, type SessionRow } from './lib/api'
 import { plates as plateMath, type HistSet, type MaxLift, type Maxes } from './lib/loads'
 
 // ---------------- icons (crisp SVG, no images) ----------------
@@ -112,17 +112,19 @@ export function Bars({ data, height = 120 }: { data: { label: string; v: number 
 
 // ---------------- shared data ----------------
 interface Data {
-  ready: boolean; profile: Profile; maxRows: MaxRow[]; maxes: Maxes; sessions: SessionRow[]; history: HistSet[]
+  ready: boolean; profile: Profile; maxRows: MaxRow[]; maxes: Maxes; sessions: SessionRow[]; history: HistSet[]; endurance: EnduranceRow[]
   reload: () => Promise<void>; setProfile: (p: Profile) => Promise<void>
 }
 const Ctx = createContext<Data | null>(null)
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Omit<Data, 'reload' | 'setProfile'>>({ ready: false, profile: DEFAULT_PROFILE, maxRows: [], maxes: {}, sessions: [], history: [] })
+  const [state, setState] = useState<Omit<Data, 'reload' | 'setProfile'>>({ ready: false, profile: DEFAULT_PROFILE, maxRows: [], maxes: {}, sessions: [], history: [], endurance: [] })
   const reload = useCallback(async () => {
-    const [profile, maxRows, sessions, history] = await Promise.all([api.getProfile(), api.listMaxes(), api.listSessions(), api.allSets()])
+    // endurance is only used by the Ironman program; an older database without the table still loads
+    const [profile, maxRows, sessions, history, endurance] = await Promise.all([api.getProfile(), api.listMaxes(), api.listSessions(), api.allSets(),
+      api.listEndurance().catch(() => [] as EnduranceRow[])])
     const maxes: Maxes = {}
     for (const m of maxRows) if (maxes[m.lift as MaxLift] == null) maxes[m.lift as MaxLift] = Number(m.kg)
-    setState({ ready: true, profile, maxRows, maxes, sessions, history })
+    setState({ ready: true, profile, maxRows, maxes, sessions, history, endurance })
   }, [])
   const setProfile = useCallback(async (p: Profile) => { await api.saveProfile(p); setState(s => ({ ...s, profile: p })) }, [])
   useEffect(() => { reload().catch(e => { console.error(e); setState(s => ({ ...s, ready: true })) }) }, [reload])
