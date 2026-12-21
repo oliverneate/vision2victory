@@ -38,7 +38,7 @@ function DataSection() {
   }
   return <section className="section"><h2>Your data</h2>
     <div className="card card-pad stack">
-      <p className="small" style={{ margin: 0 }}>Import the old app's export (Workout History) or a Gym2Court spreadsheet. Sessions already in your log are skipped, so it's safe to import the same file twice.</p>
+      <p className="small" style={{ margin: 0 }}>Import the old app's export (Workout History) or a Vision2Victory spreadsheet. Sessions already in your log are skipped, so it's safe to import the same file twice.</p>
       <label className="btn block" style={{ cursor: 'pointer' }}>
         <input type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={e => { pick(e.target.files?.[0]); e.target.value = '' }} />
         Import from Excel

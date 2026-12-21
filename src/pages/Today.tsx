@@ -32,7 +32,7 @@ export default function Today() {
   return <main className="page">
     <header className="row between">
       <div>
-        <div className="wordmark">GYM<b>2</b>COURT</div>
+        <div className="wordmark">VISION<b>2</b>VICTORY</div>
         <div className="muted small">{profile.name ? `Hey, ${profile.name}` : today.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       </div>
       <Link to="/settings" className="icon-btn" aria-label="Settings"><Icon name="gear" /></Link>

@@ -1,4 +1,4 @@
--- Gym2Court database. Run once in Supabase: SQL Editor → New query → paste → Run.
+-- Vision2Victory database. Run once in Supabase: SQL Editor → New query → paste → Run.
 -- Every table is private to the signed-in user (row-level security).
 
 create table if not exists public.profiles (

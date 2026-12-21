@@ -14,7 +14,7 @@ function Login() {
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const go = async (fn: 'signIn' | 'signUp') => { setBusy(true); setErr(await api[fn](email, pw)); setBusy(false) }
   return <main className="page" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 18vh)' }}>
-    <div className="wordmark" style={{ fontSize: 34 }}>GYM<b>2</b>COURT</div>
+    <div className="wordmark" style={{ fontSize: 30 }}>VISION<b>2</b>VICTORY</div>
     <p className="muted" style={{ margin: 0 }}>Sign in to your training log.</p>
     <form className="card card-pad stack" onSubmit={e => { e.preventDefault(); go('signIn') }}>
       <label className="f">Email<input className="input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
@@ -32,7 +32,7 @@ export default function App() {
     const check = () => api.userEmail().then(e => setAuthed(!!e)).catch(() => setAuthed(false))
     check(); return api.onAuth(check)
   }, [])
-  if (authed === null) return <main className="page"><div className="wordmark">GYM<b>2</b>COURT</div><p className="muted">Loading…</p><p className="muted small">Stuck here? <button className="btn ghost small" onClick={() => { try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)) } catch { /* blocked */ } location.reload() }}>Reset sign-in</button></p></main>
+  if (authed === null) return <main className="page"><div className="wordmark">VISION<b>2</b>VICTORY</div><p className="muted">Loading…</p><p className="muted small">Stuck here? <button className="btn ghost small" onClick={() => { try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)) } catch { /* blocked */ } location.reload() }}>Reset sign-in</button></p></main>
   if (!authed) return <Login />
   return <BrowserRouter><DataProvider>
     <Routes>

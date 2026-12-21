@@ -12,7 +12,7 @@ class Boundary extends Component<{ children: ReactNode }, { err: Error | null }>
   static getDerivedStateFromError(err: Error) { return { err } }
   render() {
     if (!this.state.err) return this.props.children
-    return <main className="page"><div className="wordmark">GYM<b>2</b>COURT</div>
+    return <main className="page"><div className="wordmark">VISION<b>2</b>VICTORY</div>
       <div className="card card-pad stack"><h3>Something went wrong</h3>
         <p className="small" style={{ margin: 0 }}>{this.state.err.message}</p>
         <button className="btn primary" onClick={() => location.reload()}>Reload</button></div></main>

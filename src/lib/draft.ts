@@ -6,7 +6,7 @@ export interface Draft {
   notes: Record<string, string>
   warmup: boolean[]
 }
-const K = 'g2c-draft'
-export function loadDraft(): Draft | null { try { const r = localStorage.getItem(K); return r ? JSON.parse(r) : null } catch { return null } }
+const K = 'v2v-draft'
+export function loadDraft(): Draft | null { try { const r = localStorage.getItem(K) ?? localStorage.getItem('g2c-draft'); return r ? JSON.parse(r) : null } catch { return null } }
 export function saveDraft(d: Draft) { try { localStorage.setItem(K, JSON.stringify(d)) } catch { /* storage blocked */ } }
-export function clearDraft() { try { localStorage.removeItem(K) } catch { /* storage blocked */ } }
+export function clearDraft() { try { localStorage.removeItem(K); localStorage.removeItem('g2c-draft') } catch { /* storage blocked */ } }

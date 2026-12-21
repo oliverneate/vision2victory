@@ -110,6 +110,6 @@ export async function exportWorkbook() {
   add('Sessions', sessRows, [11, 6, 24, 6, 11, 9, 8, 30, 8])
   add('Maxes', maxRows, [22, 9, 11, 30])
   const today = new Date().toISOString().slice(0, 10)
-  XLSX.writeFile(wb, `Gym2Court ${today}.xlsx`)
+  XLSX.writeFile(wb, `Vision2Victory ${today}.xlsx`)
   return { sessions: done.length, sets: setRows.length - 1 }
 }

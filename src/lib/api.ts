@@ -83,10 +83,10 @@ function supabaseApi(sb: SupabaseClient): Api {
 }
 
 // ---------------- On this device (before Supabase is connected) ----------------
-const KEY = 'g2c-device-db'
+const KEY = 'v2v-device-db'
 interface DeviceDb { profile: Profile; maxes: MaxRow[]; sessions: SessionRow[]; sets: SetRow[] }
 function load(): DeviceDb {
-  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw) } catch { /* empty */ }
+  try { const raw = localStorage.getItem(KEY) ?? localStorage.getItem('g2c-device-db'); if (raw) return JSON.parse(raw) } catch { /* empty */ }
   return { profile: DEFAULT_PROFILE, maxes: [], sessions: [], sets: [] }
 }
 function save(db: DeviceDb) { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* full or blocked */ } }
