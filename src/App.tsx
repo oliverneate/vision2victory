@@ -37,8 +37,12 @@ function Login() {
 export default function App() {
   const [authed, setAuthed] = useState<boolean | null>(null)
   useEffect(() => {
-    const check = () => api.userEmail().then(e => setAuthed(!!e)).catch(() => setAuthed(false))
-    check(); return api.onAuth(check)
+    api.userEmail().then(e => setAuthed(a => (a === true ? true : !!e))).catch(() => setAuthed(a => a ?? false))
+    // Only an actual sign-out (or Supabase rejecting the saved sign-in) shows the sign-in screen again.
+    return api.onAuth((event, signedIn) => {
+      if (event === 'SIGNED_OUT') setAuthed(false)
+      else if (signedIn) setAuthed(true)
+    })
   }, [])
   if (authed === null) return <main className="page"><div className="wordmark">VISION<b>2</b>VICTORY</div><p className="muted">Loading…</p><p className="muted small">Stuck here? <button className="btn ghost small" onClick={() => { try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)) } catch { /* blocked */ } location.reload() }}>Reset sign-in</button></p></main>
   if (!authed) return <Login />

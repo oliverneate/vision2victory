@@ -28,7 +28,7 @@ export interface Api {
   signIn(email: string, password: string): Promise<string | null>
   signUp(email: string, password: string): Promise<string | null>
   signOut(): Promise<void>
-  onAuth(cb: () => void): () => void
+  onAuth(cb: (event: string, signedIn: boolean) => void): () => void
   getProfile(): Promise<Profile>
   saveProfile(p: Profile): Promise<void>
   listMaxes(): Promise<MaxRow[]>
@@ -44,23 +44,38 @@ export interface Api {
   deleteEndurance(id: string): Promise<void>
 }
 
+function storedEmail(): string | null {
+  try {
+    const k = Object.keys(localStorage).find(x => x.startsWith('sb-') && x.endsWith('-auth-token'))
+    const v = k ? JSON.parse(localStorage.getItem(k) ?? 'null') : null
+    return v?.refresh_token ? (v.user?.email ?? 'signed in') : null
+  } catch { return null }
+}
+let chain: Promise<unknown> = Promise.resolve()
+async function tabLock<R>(_name: string, _timeout: number, fn: () => Promise<R>): Promise<R> {
+  const run = chain.then(fn, fn); chain = run.catch(() => undefined); return run
+}
+
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
 // ---------------- Supabase ----------------
 function supabaseApi(sb: SupabaseClient): Api {
-  const me = async () => (await sb.auth.getUser()).data.user?.id
+  const me = async () => (await sb.auth.getSession()).data.session?.user.id
   const check = <T,>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data }
   return {
     mode: 'supabase',
     async userEmail() {
-      const timeout = new Promise<null>(r => setTimeout(() => r(null), 6000))
-      const session = sb.auth.getSession().then(r => r.data.session?.user.email ?? null).catch(() => null)
+      // A saved sign-in counts as signed in, even if refreshing it is slow (a phone waking up, patchy signal).
+      // Only a missing sign-in, or Supabase saying it's no longer valid, sends you to the sign-in screen.
+      const saved = storedEmail()
+      const timeout = new Promise<string | null>(r => setTimeout(() => r(saved), 4000))
+      const session = sb.auth.getSession().then(r => r.data.session?.user.email ?? null).catch(() => saved)
       return Promise.race([session, timeout])
     },
     async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); return error?.message ?? null },
     async signUp(email, password) { const { error } = await sb.auth.signUp({ email, password }); return error?.message ?? null },
     async signOut() { await sb.auth.signOut() },
-    onAuth(cb) { const { data } = sb.auth.onAuthStateChange(() => cb()); return () => data.subscription.unsubscribe() },
+    onAuth(cb) { const { data } = sb.auth.onAuthStateChange((event, session) => cb(event, !!session)); return () => data.subscription.unsubscribe() },
     async getProfile() {
       const r = await sb.from('profiles').select('*').maybeSingle()
       const row = check(r) as Partial<Profile> | null
@@ -109,7 +124,7 @@ function deviceApi(): Api {
     mode: 'device',
     async userEmail() { return 'this device' },
     async signIn() { return null }, async signUp() { return null }, async signOut() { /* nothing */ },
-    onAuth(cb) { listeners.add(cb); return () => listeners.delete(cb) },
+    onAuth(cb) { const f = () => cb('', true); listeners.add(f); return () => listeners.delete(f) },
     async getProfile() { const p = load().profile; return { ...DEFAULT_PROFILE, ...p, day_map: { ...DEFAULT_DAYMAP, ...p.day_map } } },
     async saveProfile(p) { const db = load(); db.profile = p; save(db) },
     async listMaxes() { return [...load().maxes].sort((a, b) => b.tested_on.localeCompare(a.tested_on)) },
@@ -137,5 +152,5 @@ function deviceApi(): Api {
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const api: Api = url && key ? supabaseApi(createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
-  // a single-user app doesn't need cross-tab locking, and the lock can deadlock in some browsers
-  lock: async (_name: string, _timeout: number, fn: () => Promise<unknown>) => fn() } as never })) : deviceApi()
+  // Refreshes run one at a time so two can't race and cancel your sign-in, without the browser lock that could hang
+  lock: tabLock } as never })) : deviceApi()
