@@ -4,6 +4,7 @@ import { Icon, fmtDate, useData } from '../components'
 import { exportWorkbook, readWorkbook, runImport, type ImportPlan } from '../lib/excel'
 import { api, type Profile } from '../lib/api'
 import { sessionsFor } from '../lib/program'
+import { ironStart } from '../lib/ironman'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const GROUPS: { key: string; label: string; week: number }[] = [
@@ -64,6 +65,7 @@ export default function Settings() {
   const [p, setP] = useState<Profile>(profile)
   const [email, setEmail] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const iron = p.program === 'ironman'
   useEffect(() => setP(profile), [profile])
   useEffect(() => { api.userEmail().then(setEmail) }, [])
 
@@ -81,25 +83,33 @@ export default function Settings() {
 
     <section className="card card-pad stack">
       <label className="f">Your name<input className="input" value={p.name} onChange={e => setP({ ...p, name: e.target.value })} /></label>
+      <label className="f">Program
+        <div className="seg">{([['netball', 'Netball Peak'], ['ironman', 'Ironman 2027']] as const).map(([k, l]) =>
+          <button key={k} aria-pressed={p.program === k} onClick={() => setP({ ...p, program: k })}>{l}</button>)}</div></label>
+      {iron ? <>
+        <label className="f">Race day (a Sunday)<input className="input" type="date" value={p.race_date} onChange={e => setP({ ...p, race_date: e.target.value })} /></label>
+        <p className="muted small" style={{ margin: 0 }}>The 50-week plan counts back from race day, so it starts {fmtDate(ironStart(p.race_date), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Gym weights come from your tested maxes on the Progress tab.</p>
+      </> : <>
       <label className="f">Program start (a Monday)<input className="input" type="date" value={p.program_start} onChange={e => setP({ ...p, program_start: e.target.value })} /></label>
+      </>}
       <div className="row" style={{ gap: 10 }}>
         <label className="f grow">Barbell (kg)<input className="input" type="number" inputMode="decimal" value={p.bar_kg} onChange={e => setP({ ...p, bar_kg: Number(e.target.value) })} /></label>
         <label className="f grow">Trap bar (kg)<input className="input" type="number" inputMode="decimal" value={p.trap_bar_kg} onChange={e => setP({ ...p, trap_bar_kg: Number(e.target.value) })} /></label>
       </div>
-      <label className="row between" style={{ fontWeight: 700 }}>
+      {!iron && <label className="row between" style={{ fontWeight: 700 }}>
         <span>Footy preseason running<br /><span className="muted small" style={{ fontWeight: 400 }}>Drops a set from main lifts in Foundation and Strength</span></span>
         <input type="checkbox" checked={p.preseason} onChange={e => setP({ ...p, preseason: e.target.checked })} style={{ width: 24, height: 24, accentColor: 'var(--accent)' }} />
-      </label>
+      </label>}
     </section>
 
-    <section className="section"><h2>Training days</h2>
+    {!iron && <section className="section"><h2>Training days</h2>
       <div className="card list">{GROUPS.map(g => <div key={g.key} className="stack" style={{ gap: 8 }}>
         <div style={{ fontWeight: 800 }}>{g.label}</div>
         {sessionsFor(g.week).map(s => <label key={s.key} className="row between small"><span>{s.name}</span>
           <select className="input" style={{ width: 120 }} value={dayOf(g.key, s.key)} onChange={e => setDay(g.key, s.key, Number(e.target.value))}>
             <option value={-1}>No set day</option>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>)}
       </div>)}</div>
-    </section>
+    </section>}
 
     <button className="btn primary block" onClick={save}>{saved ? 'Saved' : 'Save settings'}</button>
 

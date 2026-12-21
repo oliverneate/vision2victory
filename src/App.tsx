@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { DataProvider, TabBar } from './components'
+import { DataProvider, TabBar, useData } from './components'
 import { api } from './lib/api'
 import Today from './pages/Today'
 import Workout from './pages/Workout'
@@ -8,6 +8,14 @@ import Program from './pages/Program'
 import { Lift, Progress } from './pages/Progress'
 import { History, SessionView } from './pages/History'
 import Settings from './pages/Settings'
+import { IronHistory, IronHours, IronPlan, IronToday } from './pages/Iron'
+
+// The Ironman program swaps in its own Today, Program and History screens.
+const useIron = () => useData().profile.program === 'ironman'
+function Home() { return useIron() ? <IronToday /> : <Today /> }
+function Plan() { return useIron() ? <IronPlan /> : <Program /> }
+function Log() { return useIron() ? <IronHistory /> : <History /> }
+function Numbers() { return <Progress top={useIron() ? <IronHours /> : undefined} /> }
 
 function Login() {
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
@@ -36,15 +44,15 @@ export default function App() {
   if (!authed) return <Login />
   return <BrowserRouter><DataProvider>
     <Routes>
-      <Route path="/" element={<Today />} />
+      <Route path="/" element={<Home />} />
       <Route path="/workout/:week/:key" element={<Workout />} />
-      <Route path="/program" element={<Program />} />
-      <Route path="/progress" element={<Progress />} />
+      <Route path="/program" element={<Plan />} />
+      <Route path="/progress" element={<Numbers />} />
       <Route path="/lift/:name" element={<Lift />} />
-      <Route path="/history" element={<History />} />
+      <Route path="/history" element={<Log />} />
       <Route path="/session/:id" element={<SessionView />} />
       <Route path="/settings" element={<Settings />} />
-      <Route path="*" element={<Today />} />
+      <Route path="*" element={<Home />} />
     </Routes>
     <TabBar />
   </DataProvider></BrowserRouter>

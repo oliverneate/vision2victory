@@ -9,6 +9,8 @@ create table if not exists public.profiles (
   bar_kg numeric not null default 20,
   trap_bar_kg numeric not null default 25,
   preseason boolean not null default false,
+  program text not null default 'netball' check (program in ('netball','ironman')),
+  race_date date not null default '2027-12-05',
   updated_at timestamptz not null default now()
 );
 
@@ -54,6 +56,24 @@ create table if not exists public.sets (
   pr boolean not null default false
 );
 
+create table if not exists public.endurance (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  date date not null,
+  week int,
+  plan_key text,
+  sport text not null check (sport in ('swim','bike','run','race','other')),
+  title text not null,
+  minutes numeric,
+  distance_km numeric,
+  avg_hr numeric,
+  avg_power numeric,
+  rpe numeric,
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists endurance_user_date on public.endurance (user_id, date desc);
 create index if not exists sessions_user_date on public.sessions (user_id, date desc);
 create index if not exists sets_session on public.sets (session_id);
 create index if not exists sets_user_ex on public.sets (user_id, exercise);
@@ -63,11 +83,12 @@ alter table public.profiles enable row level security;
 alter table public.maxes enable row level security;
 alter table public.sessions enable row level security;
 alter table public.sets enable row level security;
+alter table public.endurance enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','maxes','sessions','sets'] loop
+  foreach t in array array['profiles','maxes','sessions','sets','endurance'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format('create policy "own rows" on public.%I for all using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
   end loop;
@@ -75,4 +96,4 @@ end $$;
 
 -- Newer Supabase projects don't give signed-in users access to new tables automatically.
 grant usage on schema public to authenticated;
-grant select, insert, update, delete on public.profiles, public.maxes, public.sessions, public.sets to authenticated;
+grant select, insert, update, delete on public.profiles, public.maxes, public.sessions, public.sets, public.endurance to authenticated;

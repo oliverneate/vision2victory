@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Bars, Icon, LineChart, Sheet, Spark, fmtDate, useData } from '../components'
 import { api } from '../lib/api'
@@ -24,7 +24,7 @@ function useLifts(): Agg[] {
   }, [history])
 }
 
-export function Progress() {
+export function Progress({ top }: { top?: ReactNode } = {}) {
   const { maxRows, reload, history } = useData()
   const lifts = useLifts()
   const [add, setAdd] = useState(false)
@@ -47,6 +47,7 @@ export function Progress() {
 
   return <main className="page">
     <header><div className="eyebrow">Your numbers</div><h1>Progress</h1></header>
+    {top}
 
     <section className="section">
       <div className="row between"><h2>Tested maxes</h2><button className="btn ghost small" onClick={() => setAdd(true)}><Icon name="plus" size={16} /> New max</button></div>
