@@ -42,6 +42,7 @@ export function unitOf(reps: string): 'reps' | 'sec' | 'm' {
   return 'reps'
 }
 export function topOfRange(reps: string): number | null {
+  if (/max|amrap/i.test(reps)) return null // effort targets like "2 short of max" have no fixed rep count
   const m = reps.match(/(\d+)(?:\s*-\s*(\d+))?/); if (!m) return null
   return Number(m[2] ?? m[1])
 }

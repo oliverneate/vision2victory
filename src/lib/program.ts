@@ -110,7 +110,7 @@ const XMAS: SessionDef[] = [
     X(E('Lateral hop and stick', 3, '4/side', 'p')),
     X(E('Hang power clean', 3, '3', 'm', 'Light and crisp')),
     S(E('Split squat', 3, '8/leg', 'm'), E('Dumbbell bench press', 3, '10', 's')),
-    S(E('Hip thrust', 3, '10', 'm'), E('Chin-up', 3, '2 short of max', 's')),
+    S(E('Hip thrust', 3, '10', 'm'), E('Chin-up', 3, '2 short of max', 's', 'As many reps as you can, stopping when you have about 2 left')),
     CI(E('Side plank', 2, '30 s/side', 'a'), E('Tibialis raise', 2, '15', 'a'), ...ARM_U1)] },
 ]
 
